@@ -1,0 +1,8 @@
+set_property IOSTANDARD LVCMOS33 [get_ports {pwm_dc_motor_0[1]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {pwm_dc_motor_0[0]}]
+set_property PACKAGE_PIN Y18 [get_ports {pwm_dc_motor_0[1]}]
+set_property PACKAGE_PIN Y19 [get_ports {pwm_dc_motor_0[0]}]
+set_property IOSTANDARD LVCMOS33 [get_ports entrada_0]
+set_property IOSTANDARD LVCMOS33 [get_ports entrada_1]
+set_property PACKAGE_PIN U18 [get_ports entrada_0]
+set_property PACKAGE_PIN U19 [get_ports entrada_1]

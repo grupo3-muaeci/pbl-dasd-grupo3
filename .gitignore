@@ -1,0 +1,45 @@
+# Vivado: archivos generados (se regeneran al abrir el .xpr)
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.tmp/
+*.ioplanning/
+**/*.srcs/utils_1/
+.Xil/
+NA/
+*.jou
+*.log
+*.str
+dfx_runtime.txt
+prj_ip/
+
+# Vitis: archivos generados (se regeneran al compilar)
+_ide/
+.rigel_lopper/
+build/
+logs/
+build_configs/
+compile_commands.json
+.cache/
+.clangd
+.compile_commands/
+**/bsp/lib/
+**/zynq_fsbl_bsp/lib/
+
+# Binarios de hardware: solo el XSA final y el de la plataforma de Vitis
+*.xsa
+!regulacion_motor_dc/XSA_PBL_regulacion.xsa
+!vitis/PLAT_PBL_regulacion/hw/*.xsa
+*.bit
+
+# Zips (salvo los de matlab/, que ya están en el repositorio)
+*.zip
+
+# Sistema
+Thumbs.db
+desktop.ini
+__pycache__/
+~$*

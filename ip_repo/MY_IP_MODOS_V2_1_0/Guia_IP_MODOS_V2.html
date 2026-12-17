@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del IP de modos (MY_IP_MODOS_V2)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #5c5c66; --line: #dcdce0;
+    --accent: #2f5d9e; --accent-soft: #e6eef9;
+    --s-app: #2f7d4f; --s-pi: #8a5a00; --s-ej: #b3261e; --s-libre: #5c5c66;
+    --code: #f0f0ee; --oled: #0b0f14; --oled-ink: #7fd8ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a; --card: #1f2024; --ink: #ececef; --muted: #a3a3ad; --line: #34353b;
+      --accent: #8ab4f0; --accent-soft: #23314a;
+      --s-app: #6cc792; --s-pi: #e0b25a; --s-ej: #f08a82; --s-libre: #a3a3ad;
+      --code: #26272c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 24px 0 8px; }
+  p, li { max-width: 72ch; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  code, kbd { font-family: ui-monospace, Consolas, monospace; font-size: .92em;
+              background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+        font: 14px/1.5 ui-monospace, Consolas, monospace; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .note { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px;
+          padding: 12px 16px; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); }
+  nav ol { columns: 2; padding-left: 20px; }
+  nav a { color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+
+  /* Estados */
+  .states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  @media (max-width: 760px) { .states { grid-template-columns: 1fr 1fr; } }
+  .state { border: 2px solid var(--c); border-radius: 10px; padding: 12px; background: var(--card); }
+  .state b { color: var(--c); display: block; font-size: 1.05rem; }
+  .state .sw { font-family: ui-monospace, Consolas, monospace; color: var(--muted); font-size: .9rem; }
+  .c-app { --c: var(--s-app); } .c-pi { --c: var(--s-pi); } .c-ej { --c: var(--s-ej); } .c-libre { --c: var(--s-libre); }
+
+  /* Diagrama de bloques */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+  .blk { border: 2px solid var(--accent); border-radius: 8px; padding: 8px 12px; background: var(--card);
+         font-weight: 600; text-align: center; }
+  .blk small { display: block; font-weight: 400; color: var(--muted); }
+  .arrow { color: var(--muted); font-size: 1.3rem; }
+  .blk.main { background: var(--accent-soft); }
+
+  /* Simulador */
+  .sim { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+  @media (max-width: 860px) { .sim { grid-template-columns: 1fr; } }
+  .board { background: #1f4d36; color: #f2f2f2; border-radius: 14px; padding: 16px; }
+  .board h4 { margin: 0 0 10px; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+  .switches { display: flex; gap: 22px; margin-bottom: 18px; }
+  .swc { text-align: center; font-size: .85rem; }
+  .toggle { width: 36px; height: 60px; border-radius: 8px; background: #0e2a1d; border: 2px solid #9fc5b0;
+            position: relative; cursor: pointer; margin: 4px auto; display: block; padding: 0; }
+  .toggle::after { content: ""; position: absolute; left: 4px; right: 4px; height: 24px; border-radius: 5px;
+                   background: #e9e9e9; bottom: 4px; transition: bottom .12s; }
+  .toggle[aria-pressed="true"]::after { bottom: 30px; background: #ffd84d; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { background: #e9e9e9; color: #111; border: none; border-radius: 10px; padding: 12px 6px; font-weight: 700;
+         cursor: pointer; font-size: 1rem; }
+  .btn small { display: block; font-weight: 400; font-size: .72rem; color: #444; }
+  .btn:active { transform: translateY(1px); background: #ffd84d; }
+  .btn:focus-visible, .toggle:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+  .reset { margin-top: 14px; width: 100%; background: transparent; color: #f2f2f2; border: 1px solid #9fc5b0;
+           border-radius: 8px; padding: 8px; cursor: pointer; }
+  .oled { background: var(--oled); color: var(--oled-ink); font: 15px/1.45 ui-monospace, Consolas, monospace;
+          border-radius: 8px; padding: 10px 12px; min-height: 92px; margin-bottom: 14px; border: 2px solid #333; white-space: pre; }
+  .stateband { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-weight: 700;
+               background: var(--c); }
+  .log { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; min-height: 52px; margin: 12px 0; }
+  .regs td:nth-child(1), .regs td:nth-child(4) { font-family: ui-monospace, Consolas, monospace; }
+  .regs tr.changed td { animation: flash 1s ease-out; }
+  @keyframes flash { from { background: #ffe680; } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .regs tr.changed td { animation: none; } .toggle::after { transition: none; } }
+  .muxline { font-size: .95rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Guía del IP de modos <code>MY_IP_MODOS_V2</code></h1>
+<p class="sub">Qué hace, cómo se maneja con los switches y botones, qué se lee desde Vitis, y un simulador para probarlo sin placa. Se ha escrito leyendo el VHDL de este IP (<code>hdl/my_modos.vhd</code> y <code>hdl/MY_IP_MODOS_V2_slave_lite_v1_0_S00_AXI.vhd</code>).</p>
+
+<div class="note">
+  <p><b>IP común a todos los grupos.</b> Este IP se diseñó en un subgrupo con una persona de cada grupo, que fue proponiendo los modos y construyendo el IP. Todos los grupos usan el mismo IP de modos, así que <b>no se modifica por un grupo solo</b>: cualquier cambio hay que acordarlo con el resto.</p>
+</div>
+
+<nav class="card">
+  <b>Contenido</b>
+  <ol>
+    <li><a href="#idea">La idea en un minuto</a></li>
+    <li><a href="#donde">Dónde está en el diseño</a></li>
+    <li><a href="#estados">Los cuatro estados (switches)</a></li>
+    <li><a href="#botones">Los cuatro botones</a></li>
+    <li><a href="#pantallas">Pantallas (menu_vis)</a></li>
+    <li><a href="#valores">Valores que guarda</a></li>
+    <li><a href="#sim">Simulador</a></li>
+    <li><a href="#registros">Registros y puertos</a></li>
+    <li><a href="#vitis">Uso desde Vitis</a></li>
+    <li><a href="#ojo">Detalles a tener en cuenta</a></li>
+  </ol>
+</nav>
+
+<h2 id="idea">1. La idea en un minuto</h2>
+<p>Piensa en el menú de un microondas: con unos pocos botones eliges el programa, cambias el tiempo y le das a empezar. Este IP es ese menú, pero hecho en la FPGA:</p>
+<ul>
+  <li>Los <b>dos switches</b> eligen en qué «pantalla grande» estás: configurar la aplicación, configurar el regulador PI, ejecutar o libre.</li>
+  <li>Los <b>cuatro botones</b> (+, −, VIS y REG) sirven para moverse por las opciones, cambiar valores y guardar.</li>
+  <li>El IP <b>recuerda</b> lo que eliges (modo, juego de PI, duty, consigna, Kp, Ki) y lo deja en registros para que el programa de Vitis lo lea.</li>
+  <li>Además manda por cable el <b>modo</b> y el <b>duty manual</b> al multiplexor que decide qué duty llega al motor.</li>
+</ul>
+<p>El IP no mueve el motor ni dibuja en el OLED: <b>solo lleva la cuenta</b> de lo que ha elegido el usuario. El programa en C lee esos valores y hace el resto (pantallas, consigna del PI, etc.).</p>
+
+<h2 id="donde">2. Dónde está en el diseño</h2>
+<p>Así está conectado en el diseño de bloques del grupo 3 (<code>regulacion_motor_dc</code>):</p>
+<div class="flow">
+  <div class="blk">Switches SW0, SW1<small>M20, M19</small></div><span class="arrow">→</span>
+  <div class="blk main">MY_IP_MODOS_V2<small>0x43C5_0000</small></div><span class="arrow">→</span>
+  <div class="blk">MY_IP_MUX_DUTY<small>modo y duty manual</small></div><span class="arrow">→</span>
+  <div class="blk">PWM del motor<small>MY_IP_DC_REG_DIV</small></div>
+</div>
+<div class="flow">
+  <div class="blk">Botones BTN0 a BTN3<small>D19, D20, L20, L19</small></div><span class="arrow">→</span>
+  <div class="blk">4 × MY_IP_FILTRO_4<small>antirrebotes de 10 ms</small></div><span class="arrow">→</span>
+  <div class="blk main">MY_IP_MODOS_V2</div><span class="arrow">↔</span>
+  <div class="blk">Programa en C<small>lee los registros</small></div>
+</div>
+<p>Los botones pasan antes por un filtro antirrebotes, porque un botón mecánico «rebota» y daría varias pulsaciones. En nuestro diseño: <b>REG</b> = BTN0 (D19), <b>VIS</b> = BTN1 (D20), <b>+</b> = BTN2 (L20), <b>−</b> = BTN3 (L19). Otros grupos pueden haberlos conectado a otros botones.</p>
+
+<h2 id="estados">3. Los cuatro estados (switches)</h2>
+<p>La posición de los dos switches decide el estado. Puedes ir de cualquier estado a cualquier otro directamente: basta con mover los switches. El valor del registro <code>estado</code> coincide con la posición de los switches (<code>sw(1) sw(0)</code>).</p>
+<div class="states">
+  <div class="state c-app"><b>CONF_APP</b><span class="sw">sw = 00 · SW1 abajo, SW0 abajo</span><br>Configurar la aplicación: elegir el modo de funcionamiento, el duty manual y la consigna.</div>
+  <div class="state c-libre"><b>LIBRE</b><span class="sw">sw = 01 · SW1 abajo, SW0 arriba</span><br>Estado libre: los botones no hacen nada en el IP. Lo puede usar cada app para lo que quiera.</div>
+  <div class="state c-pi"><b>CONF_PI</b><span class="sw">sw = 10 · SW1 arriba, SW0 abajo</span><br>Configurar el regulador: elegir uno de los 6 juegos de PI y ajustar Kp y Ki.</div>
+  <div class="state c-ej"><b>EJECUCION</b><span class="sw">sw = 11 · los dos arriba</span><br>Funcionando: + y − cambian el duty (modo manual) o la consigna (modo 2). VIS cambia de pantalla.</div>
+</div>
+<p>Al encender o tras un reset, el IP está en <b>CONF_APP</b> con todo a 0. Cada vez que cambias de estado, la pantalla (<code>menu_vis</code>) vuelve a la 0.</p>
+
+<h2 id="botones">4. Los cuatro botones</h2>
+<div class="note"><p><b>Importante:</b> los botones actúan <b>al soltarlos</b>, no al pulsarlos. Si mantienes pulsado +, el valor solo sube una vez, cuando lo sueltas.</p></div>
+<table>
+  <thead><tr><th>Estado</th><th>Pantalla (<code>menu_vis</code>)</th><th>+ y −</th><th>REG</th><th>VIS</th></tr></thead>
+  <tbody>
+    <tr><td><b>CONF_APP</b></td><td>0 · elegir modo</td><td>Recorren las opciones 0 a 5 (al pasar de 5 vuelve a 0, y al revés)</td><td><b>Guarda</b> la opción como <code>modo_app</code></td><td>Pasa a la pantalla 1</td></tr>
+    <tr><td><b>CONF_APP</b></td><td>1 · valores</td><td>Cambian el <b>duty</b> (de 10 en 10) o la <b>consigna</b> (de 100 en 100), según lo elegido con REG</td><td>Alterna entre duty y consigna</td><td>Vuelve a la pantalla 0</td></tr>
+    <tr><td><b>CONF_PI</b></td><td>0 · elegir PI</td><td>Recorren los juegos PI1 a PI6</td><td><b>Guarda</b> el juego como <code>modo_pi</code></td><td>Pasa a la pantalla 1</td></tr>
+    <tr><td><b>CONF_PI</b></td><td>1 · Kp y Ki</td><td>Cambian <b>Kp</b> o <b>Ki</b> (de 1 en 1), según lo elegido con REG</td><td>Alterna entre Kp y Ki</td><td>Vuelve a la pantalla 0</td></tr>
+    <tr><td><b>EJECUCION</b></td><td>0 a 4</td><td>Si <code>modo_app</code> = 1: cambian el duty. Si <code>modo_app</code> = 2: cambian la consigna. Con otro modo, nada</td><td>Nada</td><td>Recorre las pantallas 0 a 4</td></tr>
+    <tr><td><b>LIBRE</b></td><td>0</td><td>Nada</td><td>Nada</td><td>Nada</td></tr>
+  </tbody>
+</table>
+<p>Fíjate en la diferencia entre <b>mirar</b> y <b>guardar</b>: con + y − solo cambias la opción que estás mirando (<code>opcion</code>). El modo no cambia hasta que pulsas REG. Así puedes pasearte por las opciones sin que el motor cambie de comportamiento.</p>
+
+<h2 id="pantallas">5. Pantallas (<code>menu_vis</code>)</h2>
+<p>El IP solo cuenta en qué pantalla estás; qué se dibuja en cada una lo decide el programa en C. Los comentarios del VHDL proponen:</p>
+<div class="grid2">
+  <div class="card"><b>EJECUCION</b> (0 a 4)<br>0 Configuración · 1 Valores · 2 Parámetros PI · 3 Gráficas · 4 Otros</div>
+  <div class="card"><b>CONF_APP</b> (0 y 1): 0 elegir modo · 1 duty y consigna<br><b>CONF_PI</b> (0 y 1): 0 elegir PI · 1 Kp y Ki</div>
+</div>
+
+<h2 id="valores">6. Valores que guarda</h2>
+<table>
+  <thead><tr><th>Valor</th><th>Rango y paso</th><th>Cómo se cambia</th><th>Cómo lo usa nuestra app</th></tr></thead>
+  <tbody>
+    <tr><td><code>modo_app</code></td><td>0 a 5</td><td>CONF_APP, pantalla 0, REG</td><td>0 parado, 1 manual, 2 botones, 3 temperatura, 4 distancia, 5 potenciómetro. En el VHDL se llaman 0 Stop, 1 Manual, 2 A1, 3 A2, 4 A3, 5 A4: el significado de 2 a 5 lo pone cada app</td></tr>
+    <tr><td><code>modo_pi</code></td><td>0 a 5 (PI1 a PI6)</td><td>CONF_PI, pantalla 0, REG</td><td>Elige uno de los 6 juegos de Kp y Ki de la app</td></tr>
+    <tr><td><code>duty</code></td><td>0 a 100 %, de 10 en 10</td><td>CONF_APP pantalla 1, o EJECUCION con modo 1</td><td>Va por cable al multiplexor: es el duty del modo manual</td></tr>
+    <tr><td><code>consigna</code></td><td>0 a 3000, de 100 en 100</td><td>CONF_APP pantalla 1, o EJECUCION con modo 2</td><td>Se divide entre 25: de 0 a 120 rpm (pasos de 4 rpm)</td></tr>
+    <tr><td><code>kp</code></td><td>0 a 50, de 1 en 1</td><td>CONF_PI, pantalla 1</td><td>Kp = valor / 10 (de 0 a 5,0)</td></tr>
+    <tr><td><code>ki</code></td><td>0 a 100, de 1 en 1</td><td>CONF_PI, pantalla 1</td><td>Ki = valor</td></tr>
+  </tbody>
+</table>
+<p>Los valores se quedan guardados aunque cambies de estado. Solo vuelven a 0 con el reset del IP (<code>inicio</code>).</p>
+
+<h2 id="sim">7. Simulador</h2>
+<p>Este simulador sigue las mismas reglas que el VHDL. Mueve los switches y «pulsa y suelta» los botones haciendo clic. Abajo ves los registros tal como los leería Vitis. El OLED es solo ilustrativo: lo dibuja la app de cada grupo.</p>
+
+<div class="card sim">
+  <div class="board" aria-label="Placa simulada">
+    <h4>Pantalla (ilustrativa)</h4>
+    <div class="oled" id="oled" aria-live="polite"></div>
+    <h4>Switches</h4>
+    <div class="switches">
+      <div class="swc"><button class="toggle" id="sw1" aria-pressed="false" aria-label="SW1"></button>SW1<br><small>sw(1)</small></div>
+      <div class="swc"><button class="toggle" id="sw0" aria-pressed="false" aria-label="SW0"></button>SW0<br><small>sw(0)</small></div>
+    </div>
+    <h4>Botones (actúan al soltar)</h4>
+    <div class="buttons">
+      <button class="btn" data-b="mas">+<small>btn_mas · BTN2</small></button>
+      <button class="btn" data-b="menos">−<small>btn_menos · BTN3</small></button>
+      <button class="btn" data-b="vis">VIS<small>btn_vis · BTN1</small></button>
+      <button class="btn" data-b="reg">REG<small>btn_reg · BTN0</small></button>
+    </div>
+    <button class="reset" id="rst">Reset del IP (inicio = 1 → 0)</button>
+  </div>
+
+  <div>
+    <div>Estado: <span class="stateband" id="band"></span></div>
+    <div class="log" id="log" aria-live="polite">Empieza moviendo un switch o soltando un botón.</div>
+    <table class="regs">
+      <thead><tr><th>Offset</th><th>Registro</th><th>Valor</th><th>Significado</th></tr></thead>
+      <tbody id="regs"></tbody>
+    </table>
+    <p class="muxline" id="mux"></p>
+  </div>
+</div>
+
+<h2 id="registros">8. Registros y puertos</h2>
+<p>El IP tiene 16 registros de 32 bits (<code>C_S_AXI_ADDR_WIDTH</code> = 6). Solo el registro 0 se escribe; el resto se lee. Dirección base en nuestro diseño: <code>XPAR_MY_IP_MODOS_V2_0_BASEADDR</code> (0x43C5_0000).</p>
+<table>
+  <thead><tr><th>nombre</th><th>señal</th><th>bits</th><th>pin</th><th>Comentario</th></tr></thead>
+  <tbody>
+    <tr><td>clk</td><td>S_AXI_ACLK</td><td>1 bit</td><td></td><td>100 MHz</td></tr>
+    <tr><td>inicio</td><td>slv_reg0(0)</td><td>1 bit</td><td></td><td>Reset: escribir 1 y luego 0. Todo a 0 y estado CONF_APP</td></tr>
+    <tr><td>sw</td><td>Puerto</td><td>2 bits</td><td>M20, M19</td><td>SW0 y SW1</td></tr>
+    <tr><td>btn_mas</td><td>Puerto</td><td>1 bit</td><td>L20</td><td>Viene de la salida del filtro</td></tr>
+    <tr><td>btn_menos</td><td>Puerto</td><td>1 bit</td><td>L19</td><td>Viene de la salida del filtro</td></tr>
+    <tr><td>btn_vis</td><td>Puerto</td><td>1 bit</td><td>D20</td><td>Viene de la salida del filtro</td></tr>
+    <tr><td>btn_reg</td><td>Puerto</td><td>1 bit</td><td>D19</td><td>Viene de la salida del filtro</td></tr>
+    <tr><td>estado</td><td>slv_reg1(1..0)</td><td>2 bits</td><td></td><td>00 CONF_APP, 01 LIBRE, 10 CONF_PI, 11 EJECUCION</td></tr>
+    <tr><td>opcion</td><td>slv_reg2(2..0)</td><td>3 bits</td><td></td><td>Opción que se está mirando (ver detalles)</td></tr>
+    <tr><td>modo_app</td><td>slv_reg3(2..0)</td><td>3 bits</td><td></td><td>Modo guardado: 0 a 5</td></tr>
+    <tr><td>modo_pi</td><td>slv_reg4(2..0)</td><td>3 bits</td><td></td><td>Juego de PI guardado: 0 a 5</td></tr>
+    <tr><td>menu_vis</td><td>slv_reg5(2..0)</td><td>3 bits</td><td></td><td>Pantalla actual</td></tr>
+    <tr><td>consigna</td><td>slv_reg6(31..0)</td><td>32 bits</td><td></td><td>0 a 3000, entero</td></tr>
+    <tr><td>duty</td><td>slv_reg7(31..0)</td><td>32 bits</td><td></td><td>0 a 100 %, entero</td></tr>
+    <tr><td>kp</td><td>slv_reg8(31..0)</td><td>32 bits</td><td></td><td>0 a 50, entero</td></tr>
+    <tr><td>ki</td><td>slv_reg9(31..0)</td><td>32 bits</td><td></td><td>0 a 100, entero</td></tr>
+    <tr><td>duty</td><td>Puerto</td><td>32 bits</td><td></td><td>Igual que slv_reg7. Va al multiplexor del duty</td></tr>
+    <tr><td>modo_app</td><td>Puerto</td><td>3 bits</td><td></td><td>Igual que slv_reg3. Va al multiplexor del duty</td></tr>
+  </tbody>
+</table>
+<p>Los registros 10 a 15 (0x28 a 0x3C) existen pero no tienen uso.</p>
+
+<h2 id="vitis">9. Uso desde Vitis</h2>
+<p>El offset de <code>slv_regN</code> es N × 4. <b>Ojo:</b> el <code>.h</code> del driver (<code>drivers/.../MY_IP_MODOS_V2.h</code>) solo define las macros de <code>SLV_REG0</code> a <code>SLV_REG7</code>; Kp (0x20) y Ki (0x24) hay que ponerlos a mano, como hace nuestra app:</p>
+<pre><code>#include "xparameters.h"
+#include "MY_IP_MODOS_V2.h"
+
+#define ADDRESS_MODOS   XPAR_MY_IP_MODOS_V2_0_BASEADDR
+#define MODOS_INICIO    0x00
+#define MODOS_ESTADO    0x04
+#define MODOS_OPCION    0x08
+#define MODOS_APP       0x0C
+#define MODOS_PI        0x10
+#define MODOS_VIS       0x14
+#define MODOS_CONSIGNA  0x18
+#define MODOS_DUTY      0x1C
+#define MODOS_KP        0x20   /* sin macro en el .h */
+#define MODOS_KI        0x24   /* sin macro en el .h */
+
+/* Al arrancar: reset del IP */
+MY_IP_MODOS_V2_mWriteReg(ADDRESS_MODOS, MODOS_INICIO, 1);
+MY_IP_MODOS_V2_mWriteReg(ADDRESS_MODOS, MODOS_INICIO, 0);
+
+/* En el bucle: leer lo que ha elegido el usuario */
+u32 estado   = MY_IP_MODOS_V2_mReadReg(ADDRESS_MODOS, MODOS_ESTADO) &amp; 0x3;
+u32 modo_app = MY_IP_MODOS_V2_mReadReg(ADDRESS_MODOS, MODOS_APP) &amp; 0x7;
+u32 vis      = MY_IP_MODOS_V2_mReadReg(ADDRESS_MODOS, MODOS_VIS) &amp; 0x7;
+float consigna_rpm = (float)MY_IP_MODOS_V2_mReadReg(ADDRESS_MODOS, MODOS_CONSIGNA) / 25.0f;
+float kp = (float)MY_IP_MODOS_V2_mReadReg(ADDRESS_MODOS, MODOS_KP) / 10.0f;
+float ki = (float)MY_IP_MODOS_V2_mReadReg(ADDRESS_MODOS, MODOS_KI);</code></pre>
+<p>Antes de usar los botones, configura los filtros de los botones (reset y ventana de 10 000 µs). Sin ventana no filtran y el IP vería los rebotes como varias pulsaciones.</p>
+<p>Para el regulador, el C pasa la consigna, Kp y Ki a Q16.16 (<code>valor × 65536</code>) y los escribe en el PI. El IP de modos no tiene cables hacia el PI.</p>
+
+<h2 id="ojo">10. Detalles a tener en cuenta</h2>
+<ul>
+  <li><b>Actúa al soltar.</b> Mantener un botón pulsado no repite.</li>
+  <li><b>Un botón cada vez.</b> Si se sueltan dos en el mismo ciclo de reloj, el resultado depende del caso (en la pantalla 0 de CONF_APP y CONF_PI, + gana a − y − gana a REG). Con el filtro delante es muy raro, pero conviene soltar de uno en uno.</li>
+  <li><b><code>opcion</code> cambia de significado.</b> En CONF_APP pantalla 0 es el modo que miras (0 a 5); en la pantalla 1 es 0 = duty, 1 = consigna. En CONF_PI pantalla 0 es el PI que miras; en la pantalla 1 es 0 = Kp, 1 = Ki. En EJECUCION y LIBRE devuelve la última opción mirada en CONF_APP.</li>
+  <li><b>La selección duty/consigna y Kp/Ki vuelve a duty y Kp</b> cada vez que sales de la pantalla 1 (con VIS o cambiando de estado).</li>
+  <li><b>En EJECUCION, + y − dependen del modo guardado:</b> solo hacen algo con <code>modo_app</code> = 1 (duty) o 2 (consigna).</li>
+  <li><b>El multiplexor</b> usa <code>modo_app</code>: 0 → duty 0 % (motor parado); 1 → duty manual; 2 a 5 → duty del PI. Por eso el modo 0 para el motor aunque el PI esté habilitado.</li>
+  <li><b>Valores enteros.</b> Consigna, Kp y Ki no están en Q16.16: el C los escala.</li>
+  <li><b>Reset.</b> Solo <code>inicio</code> pone los valores a 0; cambiar de estado no borra nada.</li>
+</ul>
+
+<p class="sub" style="margin-top:40px">Guía escrita el 2026-12-13 a partir del VHDL de <code>ip_repo/MY_IP_MODOS_V2_1_0</code> y de la app <code>regulacion_motor_dc/app_menu_motor_dc.c</code>. Si el IP cambia (acordado con los demás grupos), hay que actualizar esta guía y el catálogo <code>ip_repo/Catalogo_IPs_G3.docx</code>.</p>
+</main>
+
+<script>
+/* Modelo del IP: mismas reglas que my_modos.vhd (my_mod_select_2) */
+const CONF_APP = 0, LIBRE = 1, CONF_PI = 2, EJECUCION = 3;
+const NOMBRE = ["CONF_APP", "LIBRE", "CONF_PI", "EJECUCION"];
+const COLOR = ["var(--s-app)", "var(--s-libre)", "var(--s-pi)", "var(--s-ej)"];
+const MODO_VHDL = ["Stop", "Manual", "A1", "A2", "A3", "A4"];
+const MODO_APP = ["parado", "manual", "botones", "temperatura", "distancia", "potenciometro"];
+const VIS_EJ = ["Configuracion", "Valores", "Parametros PI", "Graficas", "Otros"];
+
+let s, sw = [0, 0];
+function reset() {
+  s = { estado: CONF_APP, opApp: 0, opPi: 0, selApp: 0, selPi: 0, modoApp: 0, modoPi: 0,
+        vis: 0, consigna: 0, duty: 0, kp: 0, ki: 0 };
+}
+function opcion() {
+  if (s.estado === CONF_PI) return s.vis === 1 ? s.selPi : s.opPi;
+  if (s.estado === CONF_APP) return s.vis === 1 ? s.selApp : s.opApp;
+  return s.opApp;
+}
+function limpiarSelectores() {
+  if (!(s.estado === CONF_APP && s.vis === 1)) s.selApp = 0;
+  if (!(s.estado === CONF_PI && s.vis === 1)) s.selPi = 0;
+}
+function cambiarSwitches() {
+  const nuevo = sw[1] * 2 + sw[0];
+  if (nuevo !== s.estado) {
+    s.estado = nuevo;
+    s.vis = 0;
+    limpiarSelectores();
+    return "Switches en " + sw[1] + sw[0] + ": estado " + NOMBRE[nuevo] + ". La pantalla vuelve a la 0.";
+  }
+  return "Los switches siguen en el mismo estado.";
+}
+function soltar(b) {
+  const e = s.estado;
+  let m = "";
+  if (b === "mas" || b === "menos") {
+    const up = b === "mas";
+    if (e === CONF_APP && s.vis === 0) {
+      s.opApp = up ? (s.opApp === 5 ? 0 : s.opApp + 1) : (s.opApp === 0 ? 5 : s.opApp - 1);
+      m = "Miras la opcion " + s.opApp + " (" + MODO_VHDL[s.opApp] + "). Aun no se guarda: falta REG.";
+    } else if (e === CONF_APP && s.vis === 1) {
+      if (s.selApp === 0) { s.duty = paso(s.duty, 10, 0, 100, up); m = "Duty manual = " + s.duty + " %."; }
+      else { s.consigna = paso(s.consigna, 100, 0, 3000, up); m = "Consigna = " + s.consigna + " (" + (s.consigna / 25) + " rpm en nuestra app)."; }
+    } else if (e === CONF_PI && s.vis === 0) {
+      s.opPi = up ? (s.opPi === 5 ? 0 : s.opPi + 1) : (s.opPi === 0 ? 5 : s.opPi - 1);
+      m = "Miras PI" + (s.opPi + 1) + ". Aun no se guarda: falta REG.";
+    } else if (e === CONF_PI && s.vis === 1) {
+      if (s.selPi === 0) { s.kp = paso(s.kp, 1, 0, 50, up); m = "Kp = " + s.kp + " (" + (s.kp / 10).toFixed(1) + " al dividir entre 10)."; }
+      else { s.ki = paso(s.ki, 1, 0, 100, up); m = "Ki = " + s.ki + "."; }
+    } else if (e === EJECUCION && s.modoApp === 1) {
+      s.duty = paso(s.duty, 10, 0, 100, up); m = "Modo manual: duty = " + s.duty + " %.";
+    } else if (e === EJECUCION && s.modoApp === 2) {
+      s.consigna = paso(s.consigna, 100, 0, 3000, up); m = "Modo 2: consigna = " + s.consigna + " (" + (s.consigna / 25) + " rpm en nuestra app).";
+    } else if (e === EJECUCION) {
+      m = "En EJECUCION, + y - solo actuan con modo_app = 1 o 2. Ahora modo_app = " + s.modoApp + ": no pasa nada.";
+    } else {
+      m = "En LIBRE los botones no hacen nada en el IP.";
+    }
+  } else if (b === "reg") {
+    if (e === CONF_APP && s.vis === 0) { s.modoApp = s.opApp; m = "Guardado: modo_app = " + s.modoApp + " (" + MODO_VHDL[s.modoApp] + "; en nuestra app, " + MODO_APP[s.modoApp] + ")."; }
+    else if (e === CONF_APP && s.vis === 1) { s.selApp = s.selApp === 1 ? 0 : 1; m = "Ahora + y - cambian " + (s.selApp ? "la consigna." : "el duty."); }
+    else if (e === CONF_PI && s.vis === 0) { s.modoPi = s.opPi; m = "Guardado: modo_pi = " + s.modoPi + " (PI" + (s.modoPi + 1) + ")."; }
+    else if (e === CONF_PI && s.vis === 1) { s.selPi = s.selPi === 1 ? 0 : 1; m = "Ahora + y - cambian " + (s.selPi ? "Ki." : "Kp."); }
+    else m = "En " + NOMBRE[e] + ", REG no hace nada.";
+  } else if (b === "vis") {
+    if (e === EJECUCION) { s.vis = s.vis === 4 ? 0 : s.vis + 1; m = "Pantalla " + s.vis + " (" + VIS_EJ[s.vis] + ")."; }
+    else if (e === CONF_APP || e === CONF_PI) { s.vis = s.vis === 1 ? 0 : 1; m = "Pantalla " + s.vis + "."; }
+    else m = "En LIBRE, VIS no hace nada.";
+  }
+  limpiarSelectores();
+  return m;
+}
+function paso(v, p, min, max, up) {
+  if (up) return v < max ? v + p : v;
+  return v > min ? v - p : v;
+}
+
+/* Vista */
+const regsBody = document.getElementById("regs");
+let anterior = {};
+function filas() {
+  return [
+    ["0x00", "inicio", 0, "Reset (lo escribe el C)"],
+    ["0x04", "estado", s.estado, NOMBRE[s.estado] + " (" + (s.estado >> 1) + "" + (s.estado & 1) + ")"],
+    ["0x08", "opcion", opcion(), textoOpcion()],
+    ["0x0C", "modo_app", s.modoApp, MODO_VHDL[s.modoApp] + " · nuestra app: " + MODO_APP[s.modoApp]],
+    ["0x10", "modo_pi", s.modoPi, "PI" + (s.modoPi + 1)],
+    ["0x14", "menu_vis", s.vis, "Pantalla " + s.vis],
+    ["0x18", "consigna", s.consigna, (s.consigna / 25) + " rpm en nuestra app (/25)"],
+    ["0x1C", "duty", s.duty, s.duty + " %"],
+    ["0x20", "kp", s.kp, "Kp = " + (s.kp / 10).toFixed(1)],
+    ["0x24", "ki", s.ki, "Ki = " + s.ki],
+  ];
+}
+function textoOpcion() {
+  if (s.estado === CONF_APP && s.vis === 1) return s.selApp ? "1 = consigna seleccionada" : "0 = duty seleccionado";
+  if (s.estado === CONF_PI && s.vis === 1) return s.selPi ? "1 = Ki seleccionado" : "0 = Kp seleccionado";
+  if (s.estado === CONF_PI) return "Mirando PI" + (s.opPi + 1);
+  return "Mirando modo " + s.opApp + " (" + MODO_VHDL[s.opApp] + ")";
+}
+function oledTexto() {
+  const e = s.estado;
+  if (e === CONF_APP && s.vis === 0)
+    return "CONF. APP\n> Modo " + s.opApp + " " + MODO_VHDL[s.opApp] + (s.opApp === s.modoApp ? " *" : "") + "\n  guardado: " + s.modoApp + "\n  (+/- elegir, REG guardar)";
+  if (e === CONF_APP)
+    return "VALORES\n" + (s.selApp ? "  " : "> ") + "Duty     " + s.duty + " %\n" + (s.selApp ? "> " : "  ") + "Consigna " + s.consigna + "\n  (REG cambia de linea)";
+  if (e === CONF_PI && s.vis === 0)
+    return "CONF. PI\n> PI" + (s.opPi + 1) + (s.opPi === s.modoPi ? " *" : "") + "\n  guardado: PI" + (s.modoPi + 1) + "\n  (+/- elegir, REG guardar)";
+  if (e === CONF_PI)
+    return "PARAMETROS PI\n" + (s.selPi ? "  " : "> ") + "Kp " + (s.kp / 10).toFixed(1) + "\n" + (s.selPi ? "> " : "  ") + "Ki " + s.ki + "\n  (REG cambia de linea)";
+  if (e === EJECUCION)
+    return "EJECUCION  " + (s.vis + 1) + "/5\n" + VIS_EJ[s.vis] + "\nModo " + s.modoApp + "  PI" + (s.modoPi + 1) + "\n" + (s.modoApp === 1 ? "+/- : duty" : s.modoApp === 2 ? "+/- : consigna" : "+/- : sin efecto");
+  return "LIBRE\n\nLos botones no\nhacen nada";
+}
+function pintar(msg) {
+  const band = document.getElementById("band");
+  band.textContent = NOMBRE[s.estado];
+  band.style.setProperty("--c", COLOR[s.estado]);
+  document.getElementById("oled").textContent = oledTexto();
+  if (msg) document.getElementById("log").textContent = msg;
+  regsBody.innerHTML = "";
+  for (const [off, nom, val, sig] of filas()) {
+    const tr = document.createElement("tr");
+    if (anterior[nom] !== undefined && anterior[nom] !== val) tr.className = "changed";
+    anterior[nom] = val;
+    for (const t of [off, nom, String(val), sig]) {
+      const td = document.createElement("td"); td.textContent = t; tr.appendChild(td);
+    }
+    regsBody.appendChild(tr);
+  }
+  let mux;
+  if (s.modoApp === 0) mux = "modo_app = 0: el multiplexor manda 0 % al motor (parado).";
+  else if (s.modoApp === 1) mux = "modo_app = 1: el multiplexor manda el duty manual (" + s.duty + " %) al motor.";
+  else mux = "modo_app = " + s.modoApp + ": el multiplexor manda al motor el duty que calcula el PI.";
+  document.getElementById("mux").innerHTML = "<b>Salida hacia el multiplexor:</b> " + mux;
+}
+
+document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => pintar(soltar(b.dataset.b))));
+for (const i of [0, 1]) {
+  const t = document.getElementById("sw" + i);
+  t.addEventListener("click", () => {
+    sw[i] = sw[i] ? 0 : 1;
+    t.setAttribute("aria-pressed", sw[i] ? "true" : "false");
+    pintar(cambiarSwitches());
+  });
+}
+document.getElementById("rst").addEventListener("click", () => {
+  reset();
+  s.estado = sw[1] * 2 + sw[0];  /* tras el reset, el siguiente ciclo sigue a los switches */
+  if (s.estado !== CONF_APP) s.vis = 0;
+  pintar("Reset: todos los valores a 0. El estado vuelve a CONF_APP y en el siguiente ciclo sigue a los switches (" + NOMBRE[s.estado] + ").");
+});
+reset();
+pintar();
+</script>
+</body>
+</html>
